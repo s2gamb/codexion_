@@ -74,7 +74,7 @@ void	*worker_routine(void *arg)
 	coder *worker = (coder *)arg;
 
 	log_("Hello from worker", worker->thread_num, worker->global_data);
-	pthread_mutex_lock(worker->first_dongle);  //TODO: grab first dongle
+	pthread_mutex_lock(worker->first_dongle);
 	pthread_mutex_lock(worker->second_dongle);
 	if (smart_sleep(150, worker->global_data))
 	{
