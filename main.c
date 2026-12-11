@@ -17,63 +17,74 @@ typedef struct thread_info
 {
 	pthread_t		thread_id;
 	int				thread_num;
-	pthread_mutex_t	*left_dongle;
-	pthread_mutex_t	*right_dongle;
+	pthread_mutex_t	*first_dongle;
+	pthread_mutex_t	*second_dongle;
 	simulation_data	*global_data;
 } coder;
+
+long time_sub(struct timeval now, struct timeval was)
+{
+	long sec_delta = now.tv_sec - was.tv_sec;
+	long usec_delta = now.tv_usec - was.tv_usec;
+	return ((sec_delta * 1000000L + usec_delta) / 1000L);
+}
+
+int	is_stopped(simulation_data *data)
+{
+	int	stop;
+
+	pthread_mutex_lock(&data->stop_mutex);
+	stop = data->stop_flag;
+	pthread_mutex_unlock(&data->stop_mutex);
+	return (stop);
+}
 
 void	log_(char *msg, int wid, simulation_data *simulation)
 {
 	struct timeval	current_time;
-	long	sec_delta;
 	long	msec_delta;
-	long	usec_delta;
 
 	pthread_mutex_lock(&simulation->log_mutex);
 	gettimeofday(&current_time, NULL);
-	sec_delta = current_time.tv_sec - simulation->sim_start_time.tv_sec;
-	usec_delta = current_time.tv_usec - simulation->sim_start_time.tv_usec;
-	msec_delta = sec_delta * 1000 + usec_delta / 1000;
-	printf("%ld %d %s\n", msec_delta, wid, msg);
+	msec_delta = time_sub(current_time, simulation->sim_start_time);
+	if (!is_stopped(simulation))
+		printf("%ld %d %s\n", msec_delta, wid, msg);
 	pthread_mutex_unlock(&simulation->log_mutex);
 }
 
 int	smart_sleep(int msec, simulation_data *data)
 {
-	int	msec_sleeped;
+	struct timeval	time;
+	struct timeval	now;
 
-	msec_sleeped = 0;
-	while (msec_sleeped < msec)
+	gettimeofday(&time, NULL);
+	now = time;
+	while (time_sub(now, time) < msec)
 	{
-		msec_sleeped += 3;  //TODO: write get_time_ms() helper
-		usleep(3000);
-		pthread_mutex_lock(&data->stop_mutex);
-		if (data->stop_flag)
-		{
-			pthread_mutex_unlock(&data->stop_mutex);
+		if (is_stopped(data))
 			return (1);
-		}
-		pthread_mutex_unlock(&data->stop_mutex);
+		usleep(250);
+		gettimeofday(&now, NULL);
 	}
 	return (0);
 }
 
-void	*worker(void *arg)
+void	*worker_routine(void *arg)
 {
 	coder *worker = (coder *)arg;
 
 	log_("Hello from worker", worker->thread_num, worker->global_data);
-	pthread_mutex_lock(worker->left_dongle);  //TODO: grab first dongle
-	pthread_mutex_lock(worker->right_dongle);
+	pthread_mutex_lock(worker->first_dongle);  //TODO: grab first dongle
+	pthread_mutex_lock(worker->second_dongle);
 	if (smart_sleep(150, worker->global_data))
 	{
-		pthread_mutex_unlock(worker->left_dongle);
-		pthread_mutex_unlock(worker->right_dongle);
+		pthread_mutex_unlock(worker->first_dongle);
+		pthread_mutex_unlock(worker->second_dongle);
 		return NULL;
 	}
 	log_("Feh, it was a good sleep", worker->thread_num, worker->global_data);
-	pthread_mutex_unlock(worker->left_dongle);
-	pthread_mutex_unlock(worker->right_dongle);
+	pthread_mutex_unlock(worker->first_dongle);
+	pthread_mutex_unlock(worker->second_dongle);
 	if (smart_sleep(250, worker->global_data))
 		return NULL;
 	log_("Goodbye", worker->thread_num, worker->global_data);
@@ -101,8 +112,16 @@ int	init_tinfo(
 	while (i < tnum)
 	{
 		tinfo[i].thread_num = 1 + i;
-		tinfo[i].left_dongle = &dongles[i];
-		tinfo[i].right_dongle = &dongles[(i + 1) % tnum];
+		if (i != 0)
+		{
+			tinfo[i].first_dongle = &dongles[i];
+			tinfo[i].second_dongle = &dongles[(i + 1) % tnum];
+		}
+		else
+		{
+			tinfo[i].second_dongle = &dongles[i];
+			tinfo[i].first_dongle = &dongles[(i + 1) % tnum];
+		}
 		tinfo[i].global_data = global_data;
 		i++;
 	}
@@ -118,13 +137,13 @@ int run(struct thread_info *tinfo, int tnum)
 		if (pthread_create(
 			&tinfo[i].thread_id,		// то куда положить pthread_t
 			NULL,						// NULL for default arg parameters
-			&worker,					// function to call
+			&worker_routine,			// function to call
 			&tinfo[i]					// arguments
 		) != 0)
-			return (1);
+			return (i);
 		i++;
 	}
-	return (0);
+	return (i);
 }
 
 int	join_coders_threads(struct thread_info *tinfo, int tnum)
@@ -135,14 +154,28 @@ int	join_coders_threads(struct thread_info *tinfo, int tnum)
 	return (0);
 }
 
+void cleanup(int tnum, pthread_mutex_t *dongles, simulation_data *global_data,
+		coder *tinfo)
+{
+	for (int i = 0; i < tnum; i++) {
+		pthread_mutex_destroy(&dongles[i]);
+	}
+	pthread_mutex_destroy(&global_data->stop_mutex);
+	pthread_mutex_destroy(&global_data->log_mutex);
+	free(dongles);
+	free(tinfo);
+}
+
 int	main(void)
 {
-	int	tnum = 3;  // TODO: 1 coder case
+	int	tnum = 3;
 	struct thread_info	*tinfo;
 	pthread_mutex_t		*dongles;
 	simulation_data 	global_data;
 	pthread_t			monitoring_thread_id;
 
+	if (tnum <= 1)
+		return (1);
 	tinfo = calloc(tnum, sizeof(struct thread_info));
 	if (tinfo == NULL)
 		exit(1);
@@ -157,16 +190,27 @@ int	main(void)
 		pthread_mutex_init(&dongles[i], NULL);
 	}
 	init_tinfo(tinfo, tnum, dongles, &global_data);
-	run(tinfo, tnum);  // check return code
-	pthread_create(&monitoring_thread_id, NULL, &monitoring_routine, &global_data);
+	int thread_started = run(tinfo, tnum);
+	if (thread_started != tnum)
+	{
+		pthread_mutex_lock(&global_data.stop_mutex);
+		global_data.stop_flag = 1;
+		pthread_mutex_unlock(&global_data.stop_mutex);
+		join_coders_threads(tinfo, thread_started);
+		cleanup(tnum, dongles, &global_data, tinfo);
+		return (1);
+	}
+	if (pthread_create(&monitoring_thread_id, NULL, &monitoring_routine, &global_data) != 0)
+	{
+		pthread_mutex_lock(&global_data.stop_mutex);
+		global_data.stop_flag = 1;
+		pthread_mutex_unlock(&global_data.stop_mutex);
+		join_coders_threads(tinfo, tnum);
+		cleanup(tnum, dongles, &global_data, tinfo);
+		return (1);
+	}
 	pthread_join(monitoring_thread_id, NULL);
 	join_coders_threads(tinfo, tnum);
-	for (int i = 0; i < tnum; i++) {
-		pthread_mutex_destroy(&dongles[i]);
-	}
-	pthread_mutex_destroy(&global_data.stop_mutex);
-	pthread_mutex_destroy(&global_data.log_mutex);
-	free(dongles);
-	free(tinfo);
+	cleanup(tnum, dongles, &global_data, tinfo);
 	return (0);
 }
