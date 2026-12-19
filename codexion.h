@@ -6,24 +6,38 @@
 # include <stdlib.h>
 # include <string.h>
 # include <limits.h>
+# include <errno.h>
 # include <pthread.h>
 # include <unistd.h>
 # include <sys/time.h>
 
-typedef struct s_simulation_data {
+typedef struct s_coder	t_coder;
+
+typedef struct s_simulation_data
+{
 	struct timeval	sim_start_time;
 	pthread_mutex_t	log_mutex;
 	pthread_mutex_t	stop_mutex;
 	int				stop_flag;
-} t_sim_data;
+	int				num_coders;
+	long			time_to_burnout;
+	long			time_to_compile;
+	long			time_to_debug;
+	long			time_to_refactor;
+	int				number_of_compiles_required;
+	t_coder			*coders;
+}	t_sim_data;
 
-typedef struct s_thread_info
+struct s_coder
 {
 	pthread_t		thread_id;
 	int				thread_num;
 	pthread_mutex_t	*first_dongle;
 	pthread_mutex_t	*second_dongle;
-	t_sim_data	*global_data;
-} t_coder;
+	pthread_mutex_t	state_mutex;
+	struct timeval	last_compile_start;
+	int				compile_count;
+	t_sim_data		*global_data;
+};
 
 #endif
