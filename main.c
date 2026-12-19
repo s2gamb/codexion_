@@ -113,7 +113,7 @@ int	init_coders(
 		coders[i].compile_count = 0;
 		i++;
 	}
-	return (0);
+	return (i);
 }
 
 int	run_coder_threads(t_coder *coders, int tnum)
@@ -207,18 +207,16 @@ int	simulation_initialisation(int tnum, t_coder **coders, pthread_mutex_t **dong
 		}
 		i++;
 	}
+	global_data->num_coders = tnum;
+	global_data->coders = *coders;
 	global_data->stop_flag = 0;
 	gettimeofday(&global_data->sim_start_time, NULL);
 	i = init_coders(*coders, tnum, *dongles, global_data);
-	if (i != 0)
+	if (i != tnum)
 	{
-		while (i--)
-			pthread_mutex_destroy(&coders[i]->state_mutex);
-		cleanup(tnum, *dongles, global_data, *coders);
+		cleanup(i, *dongles, global_data, *coders);
 		return (1);
 	}
-	global_data->coders = *coders;
-	global_data->num_coders = tnum;
 	return (0);
 }
 
