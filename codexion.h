@@ -11,6 +11,9 @@
 # include <unistd.h>
 # include <sys/time.h>
 
+# define FIFO 0
+# define EDF  1
+
 typedef struct s_coder	t_coder;
 
 typedef struct s_simulation_data
@@ -20,11 +23,12 @@ typedef struct s_simulation_data
 	pthread_mutex_t			stop_mutex;
 	int				stop_flag;
 	int				num_coders;
-	long				time_to_burnout;
-	long				time_to_compile;
-	long				time_to_debug;
-	long				time_to_refactor;
+	int				time_to_burnout;
+	int				time_to_compile;
+	int				time_to_debug;
+	int				time_to_refactor;
 	int				number_of_compiles_required;
+	int				scheduler;
 	t_coder				*coders;
 }	t_sim;
 

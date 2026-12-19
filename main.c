@@ -224,7 +224,7 @@ int	simulation_initialisation(int tnum, t_coder **coders, pthread_mutex_t **dong
 
 	if (simulation_preparation(tnum, coders, dongles, data) != 0)
 		return (1);
-	data->num_coders = tnum;
+	// data->num_coders = tnum;
 	data->coders = *coders;
 	data->stop_flag = 0;
 	gettimeofday(&data->start_time, NULL);
@@ -237,30 +237,115 @@ int	simulation_initialisation(int tnum, t_coder **coders, pthread_mutex_t **dong
 	return (0);
 }
 
-// int	parse_args(int argc, char **argv, t_sim *sim)
-// {
-// }
-//
-// int	main(int argc, char **argv)
-int main(void)
+int	check_all_digits(char *str)
 {
-	int				tnum = 3;
+	size_t	l;
+	size_t	i;
+
+	l = strlen(str);
+	i = 0;
+	while (i < l)
+	{
+		if (str[i] < '0' || str[i] > '9')
+			return (1);
+		i++;
+	}
+	return (0);
+}
+
+long	my_atol(char *str)
+{
+	long	num;
+	size_t	i;
+	size_t	l;
+
+	num = 0;
+	i = 0;
+	l = strlen(str);
+	while (i < l)
+	{
+		num = num * 10 + str[i] - '0';
+		i++;
+	}
+	return (num);
+}
+
+int	parse_gt_zero(char *arg, int *destination)
+{
+	long	num;
+
+	if (check_all_digits(arg) != 0)
+		return (1);
+	num = my_atol(arg);
+	if (num > INT_MAX)
+		return (1);
+	if (num == 0)
+		return (1);
+	*destination = (int)num;
+	return (0);
+}
+
+int	parse_scheduler(char *arg, int *scheduler)
+{
+	if (strcmp(arg, "fifo") == 0)
+	{
+		*scheduler = FIFO;
+		return (0);
+	}
+	if (strcmp(arg, "edf") == 0)
+	{
+		*scheduler = EDF;
+		return (0);
+	}
+	return (1);
+}
+
+int	parse_args(int argc, char **argv, t_sim *data)
+{
+	if (argc == 1)
+	{
+		data->time_to_burnout = 750;
+		data->time_to_compile = 250;
+		data->time_to_debug = 150;
+		data->time_to_refactor = 200;
+		data->number_of_compiles_required = 3;
+		data->num_coders = 3;
+		return (0);
+	}
+	if (parse_gt_zero(argv[1], &data->num_coders) != 0)
+		return (1);
+	if (parse_gt_zero(argv[2], &data->time_to_burnout) != 0)
+		return (1);
+	if (parse_gt_zero(argv[3], &data->time_to_compile) != 0)
+		return (1);
+	if (parse_gt_zero(argv[4], &data->time_to_debug) != 0)
+		return (1);
+	if (parse_gt_zero(argv[5], &data->time_to_refactor) != 0)
+		return (1);
+	if (parse_gt_zero(argv[6], &data->number_of_compiles_required) != 0)
+		return (1);
+	if (parse_scheduler(argv[7], &data->scheduler) != 0)
+		return (1);
+	return (0);
+}
+
+int	main(int argc, char **argv)
+{
+	int				tnum;
 	int				started;
 	int				ret = 0;
 	t_coder				*coders;
 	pthread_mutex_t			*dongles;
-	t_sim			data;
+	t_sim				data;
 	pthread_t			monitoring_thread_id;
 
+	if (parse_args(argc, argv, &data) != 0)
+		return (1);
+	tnum = data.num_coders;
 	if (tnum <= 1)
 		return (1);
 	if (simulation_initialisation(tnum, &coders, &dongles, &data) != 0)
 		return (1);
-	data.time_to_burnout = 750;
-	data.time_to_compile = 250;
-	data.time_to_debug = 150;
-	data.time_to_refactor = 200;
-	data.number_of_compiles_required = 3;
 	started = run_coder_threads(coders, tnum);
 	if (started != tnum || pthread_create(&monitoring_thread_id, NULL,
 			&monitoring_routine, &data) != 0)
