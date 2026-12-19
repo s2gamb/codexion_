@@ -39,7 +39,7 @@ struct s_coder
 	pthread_mutex_t			*first_dongle;
 	pthread_mutex_t			*second_dongle;
 	pthread_mutex_t			state_mutex;
-	struct timeval			last_compile_start;
+	struct timeval			last_compile_time;
 	int				compile_count;
 	t_sim				*global;
 };

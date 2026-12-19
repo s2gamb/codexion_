@@ -58,21 +58,31 @@ void	*worker_routine(void *arg)
 {
 	t_coder *worker = (t_coder *)arg;
 
-	log_("Hello from worker", worker->thread_num, worker->global);
 	pthread_mutex_lock(worker->first_dongle);
+	log_("has taken a dongle", worker->thread_num, worker->global);
 	pthread_mutex_lock(worker->second_dongle);
-	if (smart_sleep(150, worker->global))
+	log_("has taken a dongle", worker->thread_num, worker->global);
+	pthread_mutex_lock(&worker->state_mutex);
+	gettimeofday(&worker->last_compile_time, NULL);
+	pthread_mutex_unlock(&worker->state_mutex);
+	log_("is compiling", worker->thread_num, worker->global);
+	if (smart_sleep(worker->global->time_to_compile, worker->global))
 	{
 		pthread_mutex_unlock(worker->first_dongle);
 		pthread_mutex_unlock(worker->second_dongle);
 		return NULL;
 	}
-	log_("Feh, it was a good sleep", worker->thread_num, worker->global);
+	pthread_mutex_lock(&worker->state_mutex);
+	worker->compile_count += 1;
+	pthread_mutex_unlock(&worker->state_mutex);
 	pthread_mutex_unlock(worker->first_dongle);
 	pthread_mutex_unlock(worker->second_dongle);
-	if (smart_sleep(250, worker->global))
+	log_("is debagging", worker->thread_num, worker->global);
+	if (smart_sleep(worker->global->time_to_compile, worker->global))
 		return NULL;
-	log_("Goodbye", worker->thread_num, worker->global);
+	log_("is refactoring", worker->thread_num, worker->global);
+	if (smart_sleep(worker->global->time_to_refactor, worker->global))
+		return NULL;
 	return NULL;
 }
 
@@ -109,7 +119,7 @@ int	init_coders(
 		coders[i].global = data;
 		if (pthread_mutex_init(&coders[i].state_mutex, NULL) != 0)
 			return (i);
-		coders[i].last_compile_start = data->start_time;
+		coders[i].last_compile_time = data->start_time;
 		coders[i].compile_count = 0;
 		i++;
 	}
