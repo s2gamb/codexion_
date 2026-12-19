@@ -224,7 +224,6 @@ int	simulation_initialisation(int tnum, t_coder **coders, pthread_mutex_t **dong
 
 	if (simulation_preparation(tnum, coders, dongles, data) != 0)
 		return (1);
-	// data->num_coders = tnum;
 	data->coders = *coders;
 	data->stop_flag = 0;
 	gettimeofday(&data->start_time, NULL);
@@ -243,6 +242,8 @@ int	check_all_digits(char *str)
 	size_t	i;
 
 	l = strlen(str);
+	if (l == 0)
+		return (1);
 	i = 0;
 	while (i < l)
 	{
@@ -264,6 +265,8 @@ long	my_atol(char *str)
 	l = strlen(str);
 	while (i < l)
 	{
+		if (num > INT_MAX)
+			return (-1);
 		num = num * 10 + str[i] - '0';
 		i++;
 	}
@@ -277,9 +280,7 @@ int	parse_gt_zero(char *arg, int *destination)
 	if (check_all_digits(arg) != 0)
 		return (1);
 	num = my_atol(arg);
-	if (num > INT_MAX)
-		return (1);
-	if (num == 0)
+	if (num <= 0 || num > INT_MAX)
 		return (1);
 	*destination = (int)num;
 	return (0);
@@ -310,8 +311,11 @@ int	parse_args(int argc, char **argv, t_sim *data)
 		data->time_to_refactor = 200;
 		data->number_of_compiles_required = 3;
 		data->num_coders = 3;
+		data->scheduler = FIFO;
 		return (0);
 	}
+	if (argc != 8)
+		return (1);
 	if (parse_gt_zero(argv[1], &data->num_coders) != 0)
 		return (1);
 	if (parse_gt_zero(argv[2], &data->time_to_burnout) != 0)
@@ -340,7 +344,10 @@ int	main(int argc, char **argv)
 	pthread_t			monitoring_thread_id;
 
 	if (parse_args(argc, argv, &data) != 0)
+	{
+		fprintf(stderr, "Bad input\n");
 		return (1);
+	}
 	tnum = data.num_coders;
 	if (tnum <= 1)
 		return (1);
