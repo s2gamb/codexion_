@@ -41,8 +41,8 @@ jobs:
               print("::error::GEMINI_API_KEY secret is not set. Add it in Settings -> Secrets and variables -> Actions.")
               sys.exit(1)
 
-          model = os.environ.get("GEMINI_MODEL", "gemini-helium").strip() or "gemini-helium"
-          thinking_level = os.environ.get("GEMINI_THINKING_LEVEL", "LOW").strip().upper() or "LOW"
+          model = os.environ["GEMINI_MODEL"]
+          thinking_level = os.environ["GEMINI_THINKING_LEVEL"].upper()
 
           repo = os.environ["GITHUB_REPOSITORY"]
           sha = os.environ["COMMIT_SHA"]
