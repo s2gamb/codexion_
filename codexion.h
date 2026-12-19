@@ -15,29 +15,29 @@ typedef struct s_coder	t_coder;
 
 typedef struct s_simulation_data
 {
-	struct timeval	sim_start_time;
-	pthread_mutex_t	log_mutex;
-	pthread_mutex_t	stop_mutex;
+	struct timeval			start_time;
+	pthread_mutex_t			log_mutex;
+	pthread_mutex_t			stop_mutex;
 	int				stop_flag;
 	int				num_coders;
-	long			time_to_burnout;
-	long			time_to_compile;
-	long			time_to_debug;
-	long			time_to_refactor;
+	long				time_to_burnout;
+	long				time_to_compile;
+	long				time_to_debug;
+	long				time_to_refactor;
 	int				number_of_compiles_required;
-	t_coder			*coders;
-}	t_sim_data;
+	t_coder				*coders;
+}	t_sim;
 
 struct s_coder
 {
-	pthread_t		thread_id;
+	pthread_t			thread_id;
 	int				thread_num;
-	pthread_mutex_t	*first_dongle;
-	pthread_mutex_t	*second_dongle;
-	pthread_mutex_t	state_mutex;
-	struct timeval	last_compile_start;
+	pthread_mutex_t			*first_dongle;
+	pthread_mutex_t			*second_dongle;
+	pthread_mutex_t			state_mutex;
+	struct timeval			last_compile_start;
 	int				compile_count;
-	t_sim_data		*global_data;
+	t_sim				*global;
 };
 
 #endif
