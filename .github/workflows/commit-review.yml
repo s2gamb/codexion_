@@ -41,7 +41,9 @@ jobs:
               print("::error::GEMINI_API_KEY secret is not set. Add it in Settings -> Secrets and variables -> Actions.")
               sys.exit(1)
 
-          model = os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen").strip() or "gemini-4-hydrogen"
+          model = os.environ.get("GEMINI_MODEL", "gemini-helium").strip() or "gemini-helium"
+          thinking_level = os.environ.get("GEMINI_THINKING_LEVEL", "LOW").strip().upper() or "LOW"
+
           repo = os.environ["GITHUB_REPOSITORY"]
           sha = os.environ["COMMIT_SHA"]
           before = os.environ.get("BEFORE_SHA", "")
@@ -98,6 +100,11 @@ jobs:
           url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
           payload = {
               "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+              "generationConfig": {
+                  "thinkingConfig": {
+                      "thinkingLevel": thinking_level,
+                  }
+              },
           }
           req = urllib.request.Request(
               url,
