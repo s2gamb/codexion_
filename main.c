@@ -168,7 +168,7 @@ void	cleanup(int tnum, pthread_mutex_t *dongles, t_sim *data,
 	free(coders);
 }
 
-int	init_dongles(int tnum, pthread_mutex_t *dongles, t_sim *data)
+int	init_dongles(int tnum, pthread_mutex_t *dongles)
 {
 	int	i;
 
@@ -176,10 +176,7 @@ int	init_dongles(int tnum, pthread_mutex_t *dongles, t_sim *data)
 	while (i < tnum)
 	{
 		if (pthread_mutex_init(&dongles[i], NULL) != 0)
-		{
-			cleanup_after_dongles(i, dongles, data);
 			return (i);
-		}
 		i++;
 	}
 	return (i);
@@ -211,7 +208,7 @@ int	simulation_preparation(int tnum, t_coder **coders, pthread_mutex_t **dongles
 		free(*coders);
 		return (1);
 	}
-	i = init_dongles(tnum, *dongles, data);
+	i = init_dongles(tnum, *dongles);
 	if (i != tnum)
 	{
 		cleanup_after_dongles(i, *dongles, data);
@@ -225,7 +222,8 @@ int	simulation_initialisation(int tnum, t_coder **coders, pthread_mutex_t **dong
 {
 	int	i;
 
-	simulation_preparation(tnum, coders, dongles, data);
+	if (simulation_preparation(tnum, coders, dongles, data) != 0)
+		return (1);
 	data->num_coders = tnum;
 	data->coders = *coders;
 	data->stop_flag = 0;
