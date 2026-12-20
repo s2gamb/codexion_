@@ -20,9 +20,9 @@ typedef struct timeval	t_time;
 typedef struct s_simulation_data
 {
 	struct timeval			start_time;
+	t_time				time;
 	pthread_mutex_t			log_mutex;
-	pthread_mutex_t			stop_mutex;
-	int				stop_flag;
+	int				stop;
 	int				num_coders;
 	int				time_to_burnout;
 	int				time_to_compile;

@@ -11,31 +11,55 @@ int	simulation_termination(t_sim *data)
 {
 	int	stop;
 
-	pthread_mutex_lock(&data->stop_mutex);
-	stop = data->stop_flag;
-	pthread_mutex_unlock(&data->stop_mutex);
+	pthread_mutex_lock(&data->log_mutex);
+	stop = data->stop;
+	pthread_mutex_unlock(&data->log_mutex);
 	return (stop);
 }
 
 void	set_stop(t_sim *data)
 {
-	pthread_mutex_lock(&data->stop_mutex);
-	data->stop_flag = 1;
-	pthread_mutex_unlock(&data->stop_mutex);
+	pthread_mutex_lock(&data->log_mutex);
+	data->stop = 1;
+	pthread_mutex_unlock(&data->log_mutex);
 }
 
-t_time	log_(char *msg, int wid, t_sim *data)
+void	log_event(t_time current_time, char *msg, int wid, t_sim *data)
 {
-	t_time		current_time;
 	long		msec_delta;
 
 	pthread_mutex_lock(&data->log_mutex);
-	gettimeofday(&current_time, NULL);
 	msec_delta = time_sub(current_time, data->start_time);
-	if (!simulation_termination(data))
+	if (data->stop == 0)
 		printf("%ld %d %s\n", msec_delta, wid, msg);
 	pthread_mutex_unlock(&data->log_mutex);
-	return (current_time);
+}
+
+void	lock(pthread_mutex_t *mutex)
+{
+	pthread_mutex_lock(mutex);
+}
+
+void	unlock(pthread_mutex_t *mutex)
+{
+	pthread_mutex_unlock(mutex);
+}
+
+void	print(long timestamp, int id, char *msg)
+{
+	printf("%ld %d %s\n", timestamp, id, msg);
+}
+
+void	log_burnout(t_sim *ctx, int id)
+{
+	lock(&ctx->log_mutex);
+	long timestamp = time_sub(ctx->time, ctx->start_time);
+	if (!ctx->stop)
+	{
+		ctx->stop = 1;
+		print(timestamp, id, "burned out");
+	}
+	unlock(&ctx->log_mutex);
 }
 
 int	was_awaken(int msec, t_sim *data)
@@ -59,6 +83,7 @@ void	*coder_routine(void *arg)
 {
 	t_coder 	*coder = (t_coder *)arg;
 	t_sim		*control = coder->global;
+	t_time		time;
 
 	while (1)
 	{
@@ -66,7 +91,8 @@ void	*coder_routine(void *arg)
 			return (NULL);
 		// Lock first dongle
 		pthread_mutex_lock(coder->first_dongle);
-		log_("has taken a dongle", coder->cid, control);
+		gettimeofday(&time, NULL);
+		log_event(time, "has taken a dongle", coder->cid, control);
 		if (control->num_coders == 1)
 			set_stop(control);
 		if (simulation_termination(control))
@@ -76,7 +102,8 @@ void	*coder_routine(void *arg)
 		}
 		// Lock second dongle
 		pthread_mutex_lock(coder->second_dongle);
-		log_("has taken a dongle", coder->cid, control);
+		gettimeofday(&time, NULL);
+		log_event(time, "has taken a dongle", coder->cid, control);
 		if (simulation_termination(control))
 		{
 			pthread_mutex_unlock(coder->second_dongle);
@@ -85,9 +112,10 @@ void	*coder_routine(void *arg)
 		}
 		// Update last compile time
 		pthread_mutex_lock(&coder->state_mutex);
-		gettimeofday(&coder->last_compile_time, NULL);
-		coder->last_compile_time = log_("is compiling", coder->cid, control);
+		gettimeofday(&time, NULL);
+		coder->last_compile_time = time;
 		pthread_mutex_unlock(&coder->state_mutex);
+		log_event(time, "is compiling", coder->cid, control);
 		// Compile and update compile count
 		if (was_awaken(control->time_to_compile, control))
 		{
@@ -101,10 +129,12 @@ void	*coder_routine(void *arg)
 		// Unlock dongles and debug and refactor
 		pthread_mutex_unlock(coder->second_dongle);
 		pthread_mutex_unlock(coder->first_dongle);
-		log_("is debugging", coder->cid, control);
+		gettimeofday(&time, NULL);
+		log_event(time, "is debugging", coder->cid, control);
 		if (was_awaken(control->time_to_debug, control))
 			return NULL;
-		log_("is refactoring", coder->cid, control);
+		gettimeofday(&time, NULL);
+		log_event(time, "is refactoring", coder->cid, control);
 		if (was_awaken(control->time_to_refactor, control))
 			return NULL;
 	}
@@ -112,11 +142,45 @@ void	*coder_routine(void *arg)
 
 void	*monitoring_routine(void *arg)
 {
-	t_sim	*data = (t_sim *)arg;
+	t_sim	*ctx = (t_sim *)arg;
+	t_time	lctime;
+	t_time	time;
+	t_coder	coder;
+	int	number_of_compiles;
+	int	number_of_all_compiles;
+	int	tnum;
+	long	timestamp;
 
-	usleep(420000);
-	set_stop(data);
-	return (NULL);
+	tnum = ctx->num_coders;
+	while (1)
+	{
+		number_of_all_compiles = 0;
+		for (int i = 0; i < tnum; i++)
+		{
+			coder = ctx->coders[i];
+			lock(&coder.state_mutex);
+			lctime = coder.last_compile_time;
+			number_of_compiles = coder.compile_count;
+			unlock(&coder.state_mutex);
+			gettimeofday(&time, NULL);
+			timestamp = time_sub(time, lctime);
+			if (timestamp >= ctx->time_to_burnout)
+			{
+				log_burnout(ctx, i);
+				return (NULL);
+			}
+			if (number_of_compiles >= ctx->number_of_compiles_required)
+				number_of_all_compiles++;
+		}
+		if (number_of_all_compiles == tnum)
+		{
+			lock(&ctx->log_mutex);
+			ctx->stop = 1;
+			unlock(&ctx->log_mutex);
+			return (NULL);
+		}
+		usleep(420);
+	}
 }
 
 int	init_coders(
@@ -184,7 +248,6 @@ void	cleanup_after_dongles(int tnum, pthread_mutex_t *dongles, t_sim *data)
 {
 	for (int i = 0; i < tnum; i++)
 		pthread_mutex_destroy(&dongles[i]);
-	pthread_mutex_destroy(&data->stop_mutex);
 	pthread_mutex_destroy(&data->log_mutex);
 	free(dongles);
 }
@@ -196,7 +259,6 @@ void	cleanup(int tnum, pthread_mutex_t *dongles, t_sim *data,
 		pthread_mutex_destroy(&coders[i].state_mutex);
 	for (int i = 0; i < data->num_coders; i++)
 		pthread_mutex_destroy(&dongles[i]);
-	pthread_mutex_destroy(&data->stop_mutex);
 	pthread_mutex_destroy(&data->log_mutex);
 	free(dongles);
 	free(coders);
@@ -235,13 +297,6 @@ int	simulation_preparation(int tnum, t_coder **coders, pthread_mutex_t **dongles
 		free(*coders);
 		return (1);
 	}
-	if (pthread_mutex_init(&data->stop_mutex, NULL) != 0)
-	{
-		pthread_mutex_destroy(&data->log_mutex);
-		free(*dongles);
-		free(*coders);
-		return (1);
-	}
 	i = init_dongles(tnum, *dongles);
 	if (i != tnum)
 	{
@@ -259,8 +314,9 @@ int	simulation_initialisation(int tnum, t_coder **coders, pthread_mutex_t **dong
 	if (simulation_preparation(tnum, coders, dongles, data) != 0)
 		return (1);
 	data->coders = *coders;
-	data->stop_flag = 0;
+	data->stop = 0;
 	gettimeofday(&data->start_time, NULL);
+	gettimeofday(&data->time, NULL);
 	i = init_coders(*coders, tnum, *dongles, data);
 	if (i != tnum)
 	{
