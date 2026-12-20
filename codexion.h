@@ -15,6 +15,7 @@
 # define EDF  1
 
 typedef struct s_coder	t_coder;
+typedef struct timeval	t_time;
 
 typedef struct s_simulation_data
 {
@@ -35,7 +36,7 @@ typedef struct s_simulation_data
 struct s_coder
 {
 	pthread_t			thread_id;
-	int				thread_num;
+	int				cid;
 	pthread_mutex_t			*first_dongle;
 	pthread_mutex_t			*second_dongle;
 	pthread_mutex_t			state_mutex;

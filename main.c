@@ -7,7 +7,7 @@ long	time_sub(struct timeval now, struct timeval was)
 	return ((sec_delta * 1000000L + usec_delta) / 1000L);
 }
 
-int	is_stopped(t_sim *data)
+int	simulation_termination(t_sim *data)
 {
 	int	stop;
 
@@ -24,20 +24,21 @@ void	set_stop(t_sim *data)
 	pthread_mutex_unlock(&data->stop_mutex);
 }
 
-void	log_(char *msg, int wid, t_sim *data)
+t_time	log_(char *msg, int wid, t_sim *data)
 {
-	struct timeval	current_time;
-	long	msec_delta;
+	t_time		current_time;
+	long		msec_delta;
 
 	pthread_mutex_lock(&data->log_mutex);
 	gettimeofday(&current_time, NULL);
 	msec_delta = time_sub(current_time, data->start_time);
-	if (!is_stopped(data))
+	if (!simulation_termination(data))
 		printf("%ld %d %s\n", msec_delta, wid, msg);
 	pthread_mutex_unlock(&data->log_mutex);
+	return (current_time);
 }
 
-int	smart_sleep(int msec, t_sim *data)
+int	was_awaken(int msec, t_sim *data)
 {
 	struct timeval	time;
 	struct timeval	now;
@@ -46,7 +47,7 @@ int	smart_sleep(int msec, t_sim *data)
 	now = time;
 	while (time_sub(now, time) < msec)
 	{
-		if (is_stopped(data))
+		if (simulation_termination(data))
 			return (1);
 		usleep(250);
 		gettimeofday(&now, NULL);
@@ -54,36 +55,59 @@ int	smart_sleep(int msec, t_sim *data)
 	return (0);
 }
 
-void	*worker_routine(void *arg)
+void	*coder_routine(void *arg)
 {
-	t_coder *worker = (t_coder *)arg;
+	t_coder 	*coder = (t_coder *)arg;
+	t_sim		*control = coder->global;
 
-	pthread_mutex_lock(worker->first_dongle);
-	log_("has taken a dongle", worker->thread_num, worker->global);
-	pthread_mutex_lock(worker->second_dongle);
-	log_("has taken a dongle", worker->thread_num, worker->global);
-	pthread_mutex_lock(&worker->state_mutex);
-	gettimeofday(&worker->last_compile_time, NULL);
-	pthread_mutex_unlock(&worker->state_mutex);
-	log_("is compiling", worker->thread_num, worker->global);
-	if (smart_sleep(worker->global->time_to_compile, worker->global))
+	while (1)
 	{
-		pthread_mutex_unlock(worker->first_dongle);
-		pthread_mutex_unlock(worker->second_dongle);
-		return NULL;
+		if (simulation_termination(control))
+			return (NULL);
+		// Lock first dongle
+		pthread_mutex_lock(coder->first_dongle);
+		log_("has taken a dongle", coder->cid, control);
+		if (control->num_coders == 1)
+			set_stop(control);
+		if (simulation_termination(control))
+		{
+			pthread_mutex_unlock(coder->first_dongle);
+			return (NULL);
+		}
+		// Lock second dongle
+		pthread_mutex_lock(coder->second_dongle);
+		log_("has taken a dongle", coder->cid, control);
+		if (simulation_termination(control))
+		{
+			pthread_mutex_unlock(coder->second_dongle);
+			pthread_mutex_unlock(coder->first_dongle);
+			return (NULL);
+		}
+		// Update last compile time
+		pthread_mutex_lock(&coder->state_mutex);
+		gettimeofday(&coder->last_compile_time, NULL);
+		coder->last_compile_time = log_("is compiling", coder->cid, control);
+		pthread_mutex_unlock(&coder->state_mutex);
+		// Compile and update compile count
+		if (was_awaken(control->time_to_compile, control))
+		{
+			pthread_mutex_unlock(coder->second_dongle);
+			pthread_mutex_unlock(coder->first_dongle);
+			return NULL;
+		}
+		pthread_mutex_lock(&coder->state_mutex);
+		coder->compile_count += 1;
+		pthread_mutex_unlock(&coder->state_mutex);
+		// Unlock dongles and debug and refactor
+		pthread_mutex_unlock(coder->second_dongle);
+		pthread_mutex_unlock(coder->first_dongle);
+		log_("is debugging", coder->cid, control);
+		if (was_awaken(control->time_to_debug, control))
+			return NULL;
+		log_("is refactoring", coder->cid, control);
+		if (was_awaken(control->time_to_refactor, control))
+			return NULL;
 	}
-	pthread_mutex_lock(&worker->state_mutex);
-	worker->compile_count += 1;
-	pthread_mutex_unlock(&worker->state_mutex);
-	pthread_mutex_unlock(worker->first_dongle);
-	pthread_mutex_unlock(worker->second_dongle);
-	log_("is debagging", worker->thread_num, worker->global);
-	if (smart_sleep(worker->global->time_to_compile, worker->global))
-		return NULL;
-	log_("is refactoring", worker->thread_num, worker->global);
-	if (smart_sleep(worker->global->time_to_refactor, worker->global))
-		return NULL;
-	return NULL;
 }
 
 void	*monitoring_routine(void *arg)
@@ -105,7 +129,7 @@ int	init_coders(
 
 	while (i < tnum)
 	{
-		coders[i].thread_num = 1 + i;
+		coders[i].cid = 1 + i;
 		if (i != 0)
 		{
 			coders[i].first_dongle = &dongles[i];
@@ -135,7 +159,7 @@ int	run_coder_threads(t_coder *coders, int tnum)
 		if (pthread_create(
 			&coders[i].thread_id,	// то куда положить pthread_t
 			NULL,			// NULL for default arg parameters
-			&worker_routine,	// function to call
+			&coder_routine,		// function to call
 			&coders[i]		// arguments
 		) != 0)
 			return (i);
@@ -359,7 +383,7 @@ int	main(int argc, char **argv)
 		return (1);
 	}
 	tnum = data.num_coders;
-	if (tnum <= 1)
+	if (tnum < 1)
 		return (1);
 	if (simulation_initialisation(tnum, &coders, &dongles, &data) != 0)
 		return (1);
