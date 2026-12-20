@@ -9,7 +9,7 @@ all: $(NAME)
 $(NAME): $(OBJ)
 	$(CC) $(CFLAGS) $(OBJ) -o $(NAME)
 
-%.o: %.c
+%.o: %.c codexion.h
 	$(CC) -c $(CFLAGS) $< -o $@
 
 clean:
@@ -20,14 +20,10 @@ fclean: clean
 
 re: fclean all
 
-
-
-all:
-	cc -Wall -Wextra -g -pthread $(SRC) -o app
-
 run:
-	./app 3 420 50 121 37 3 fifo
+	./$(NAME) 3 420 50 121 37 3 fifo
 
 test:
-	valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./app
+	valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./$(NAME)
 
+.PHONY: all clean fclean re run test

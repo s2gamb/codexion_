@@ -29,7 +29,7 @@ long	my_atol(char *str)
 	l = strlen(str);
 	while (i < l)
 	{
-		if (num > INT_MAX)
+		if (num > (INT_MAX - (str[i] - '0')) / 10)
 			return (-1);
 		num = num * 10 + str[i] - '0';
 		i++;

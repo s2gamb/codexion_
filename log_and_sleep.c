@@ -27,7 +27,7 @@ void	log_burnout(t_sim *ctx, int id)
 	if (!ctx->stop)
 	{
 		ctx->stop = 1;
-		printf("%ld, %d %s\n", timestamp, id, "burned out");
+		printf("%ld %d %s\n", timestamp, id, "burned out");
 	}
 	unlock(&ctx->log_mutex);
 }
