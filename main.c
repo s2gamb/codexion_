@@ -31,7 +31,10 @@ void	log_event(char *msg, int wid, t_sim *data)
 
 	pthread_mutex_lock(&data->log_mutex);
 	if (data->stop != 0)
+	{
+		pthread_mutex_unlock(&data->log_mutex);
 		return ;
+	}
 	gettimeofday(&now, NULL);
 	msec_delta = time_sub(now, data->start_time);
 	printf("%ld %d %s\n", msec_delta, wid, msg);
