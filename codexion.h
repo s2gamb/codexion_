@@ -20,7 +20,6 @@ typedef struct timeval	t_time;
 typedef struct s_simulation_data
 {
 	struct timeval			start_time;
-	t_time				time;
 	pthread_mutex_t			log_mutex;
 	int				stop;
 	int				num_coders;
