@@ -30,10 +30,11 @@ void	log_event(char *msg, int wid, t_sim *data)
 	t_time		now;
 
 	pthread_mutex_lock(&data->log_mutex);
+	if (data->stop != 0)
+		return ;
 	gettimeofday(&now, NULL);
 	msec_delta = time_sub(now, data->start_time);
-	if (data->stop == 0)
-		printf("%ld %d %s\n", msec_delta, wid, msg);
+	printf("%ld %d %s\n", msec_delta, wid, msg);
 	pthread_mutex_unlock(&data->log_mutex);
 }
 
@@ -98,7 +99,12 @@ void	*coder_routine(void *arg)
 		pthread_mutex_lock(coder->first_dongle);
 		log_event("has taken a dongle", coder->cid, control);
 		if (control->num_coders == 1)
-			was_awaken(control->time_to_burnout, control);
+		{
+			while (!simulation_termination(control))
+				usleep(250);
+			unlock(coder->first_dongle);
+			return (NULL);
+		}
 		if (simulation_termination(control))
 		{
 			pthread_mutex_unlock(coder->first_dongle);
@@ -106,7 +112,6 @@ void	*coder_routine(void *arg)
 		}
 		// Lock second dongle
 		pthread_mutex_lock(coder->second_dongle);
-		gettimeofday(&time, NULL);
 		log_event("has taken a dongle", coder->cid, control);
 		if (simulation_termination(control))
 		{
@@ -133,11 +138,9 @@ void	*coder_routine(void *arg)
 		// Unlock dongles and debug and refactor
 		pthread_mutex_unlock(coder->second_dongle);
 		pthread_mutex_unlock(coder->first_dongle);
-		gettimeofday(&time, NULL);
 		log_event("is debugging", coder->cid, control);
 		if (was_awaken(control->time_to_debug, control))
 			return NULL;
-		gettimeofday(&time, NULL);
 		log_event("is refactoring", coder->cid, control);
 		if (was_awaken(control->time_to_refactor, control))
 			return NULL;
