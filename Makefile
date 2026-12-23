@@ -20,10 +20,10 @@ fclean: clean
 
 re: fclean all
 
-run:
-	./$(NAME) 3 420 50 121 37 3 fifo
+run: $(NAME)
+	./$(NAME) 3 420 50 121 37 3 150 fifo
 
-test:
+test: $(NAME)
 	valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./$(NAME)
 
 .PHONY: all clean fclean re run test

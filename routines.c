@@ -11,27 +11,27 @@ void	*coder_routine(void *arg)
 		if (simulation_termination(control))
 			return (NULL);
 		// Lock first dongle
-		lock(coder->first_dongle);
+		lock(&coder->first_dongle->mutex);
 		log_event("has taken a dongle", coder->cid, control);
 		if (control->num_coders == 1)
 		{
 			while (!simulation_termination(control))
 				usleep(250);
-			unlock(coder->first_dongle);
+			unlock(&coder->first_dongle->mutex);
 			return (NULL);
 		}
 		if (simulation_termination(control))
 		{
-			unlock(coder->first_dongle);
+			unlock(&coder->first_dongle->mutex);
 			return (NULL);
 		}
 		// Lock second dongle
-		lock(coder->second_dongle);
+		lock(&coder->second_dongle->mutex);
 		log_event("has taken a dongle", coder->cid, control);
 		if (simulation_termination(control))
 		{
-			unlock(coder->second_dongle);
-			unlock(coder->first_dongle);
+			unlock(&coder->second_dongle->mutex);
+			unlock(&coder->first_dongle->mutex);
 			return (NULL);
 		}
 		// Update last compile time
@@ -43,16 +43,16 @@ void	*coder_routine(void *arg)
 		// Compile and update compile count
 		if (was_awaken(control->time_to_compile, control))
 		{
-			unlock(coder->second_dongle);
-			unlock(coder->first_dongle);
+			unlock(&coder->second_dongle->mutex);
+			unlock(&coder->first_dongle->mutex);
 			return NULL;
 		}
 		lock(&coder->state_mutex);
 		coder->compile_count += 1;
 		unlock(&coder->state_mutex);
 		// Unlock dongles and debug and refactor
-		unlock(coder->second_dongle);
-		unlock(coder->first_dongle);
+		unlock(&coder->second_dongle->mutex);
+		unlock(&coder->first_dongle->mutex);
 		log_event("is debugging", coder->cid, control);
 		if (was_awaken(control->time_to_debug, control))
 			return NULL;

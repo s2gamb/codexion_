@@ -1,46 +1,46 @@
 #include "codexion.h"
 
-void	cleanup_after_dongles(int tnum, pthread_mutex_t *dongles, t_sim *data)
+void	cleanup_after_dongles(int tnum, t_dongle *dongles, t_sim *data)
 {
 	for (int i = 0; i < tnum; i++)
-		pthread_mutex_destroy(&dongles[i]);
+		pthread_mutex_destroy(&dongles[i].mutex);
 	pthread_mutex_destroy(&data->log_mutex);
 	free(dongles);
 }
 
-void	cleanup(int tnum, pthread_mutex_t *dongles, t_sim *data, t_coder *coders)
+void	cleanup(int tnum, t_dongle *dongles, t_sim *data, t_coder *coders)
 {
 	for (int i = 0; i < tnum; i++)
 		pthread_mutex_destroy(&coders[i].state_mutex);
 	for (int i = 0; i < data->num_coders; i++)
-		pthread_mutex_destroy(&dongles[i]);
+		pthread_mutex_destroy(&dongles[i].mutex);
 	pthread_mutex_destroy(&data->log_mutex);
 	free(dongles);
 	free(coders);
 }
 
-int	init_dongles(int tnum, pthread_mutex_t *dongles)
+int	init_dongles(int tnum, t_dongle *dongles)
 {
 	int	i;
 
 	i = 0;
 	while (i < tnum)
 	{
-		if (pthread_mutex_init(&dongles[i], NULL) != 0)
+		if (pthread_mutex_init(&dongles[i].mutex, NULL) != 0)
 			return (i);
 		i++;
 	}
 	return (i);
 }
 
-int	simulation_preparation(int tnum, t_coder **coders, pthread_mutex_t **dongles, t_sim *data)
+int	simulation_preparation(int tnum, t_coder **coders, t_dongle **dongles, t_sim *data)
 {
 	int	i;
 
 	*coders = malloc(tnum * sizeof(t_coder));
 	if (*coders == NULL)
 		return (1);
-	*dongles = malloc(tnum * sizeof(pthread_mutex_t));
+	*dongles = malloc(tnum * sizeof(t_dongle));
 	if (*dongles == NULL)
 	{
 		free(*coders);
@@ -62,7 +62,7 @@ int	simulation_preparation(int tnum, t_coder **coders, pthread_mutex_t **dongles
 	return (0);
 }
 
-int	simulation_initialisation(int tnum, t_coder **coders, pthread_mutex_t **dongles, t_sim *data)
+int	simulation_initialisation(int tnum, t_coder **coders, t_dongle **dongles, t_sim *data)
 {
 	int	i;
 

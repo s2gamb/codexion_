@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<todo version="0.1.20">
+    <note priority="veryhigh" time="1797866414" done="1798031080">
+        add dongle_cooldown argument and introduce t_dongle
+        <comment>
+            done
+        </comment>
+    </note>
+    <note priority="veryhigh" time="1798031104">
+        Update init_dongles(), init_coders(), and cleanup() / cleanup_after_dongles() to initialize and destroy both mutex and cond with proper partial rollback.
+    </note>
+    <note priority="high" time="1797866580">
+        7. Implement acquire_dongle() &amp; release_dongle() with cooldown + stop wakeup
+    </note>
+    <note priority="high" time="1797866620">
+        8. Add per-dongle priority queue (min-heap) with FIFO policy
+    </note>
+    <note priority="high" time="1797866654">
+        9. Wire up EDF (Earliest Deadline First) scheduling policy
+    </note>
+    <note priority="high" time="1797866749">
+        10. Final hardening, edge cases &amp; sanitizer verification
+    </note>
+</todo>

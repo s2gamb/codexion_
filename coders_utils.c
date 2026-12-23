@@ -1,6 +1,6 @@
 #include "codexion.h"
 
-int	init_coders(t_coder *coders, int tnum, pthread_mutex_t *dongles, t_sim *data)
+int	init_coders(t_coder *coders, int tnum, t_dongle *dongles, t_sim *data)
 {
 	int	i = 0;
 

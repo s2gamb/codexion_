@@ -6,7 +6,7 @@ int	main(int argc, char **argv)
 	int				started;
 	int				ret = 0;
 	t_coder				*coders;
-	pthread_mutex_t			*dongles;
+	t_dongle			*dongles;
 	t_sim				data;
 	pthread_t			monitoring_thread_id;
 
@@ -16,8 +16,6 @@ int	main(int argc, char **argv)
 		return (1);
 	}
 	tnum = data.num_coders;
-	if (tnum < 1)
-		return (1);
 	if (simulation_initialisation(tnum, &coders, &dongles, &data) != 0)
 		return (1);
 	started = run_coder_threads(coders, tnum);

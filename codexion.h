@@ -15,6 +15,7 @@
 
 typedef struct s_coder	t_coder;
 typedef struct timeval	t_time;
+typedef struct s_dongle	t_dongle;
 
 typedef struct s_simulation_data
 {
@@ -27,6 +28,7 @@ typedef struct s_simulation_data
 	int				time_to_debug;
 	int				time_to_refactor;
 	int				number_of_compiles_required;
+	int				dongle_cooldown;
 	int				scheduler;
 	t_coder				*coders;
 }	t_sim;
@@ -35,12 +37,20 @@ struct s_coder
 {
 	pthread_t			thread_id;
 	int				cid;
-	pthread_mutex_t			*first_dongle;
-	pthread_mutex_t			*second_dongle;
+	t_dongle			*first_dongle;
+	t_dongle			*second_dongle;
 	pthread_mutex_t			state_mutex;
 	struct timeval			last_compile_time;
 	int				compile_count;
 	t_sim				*global;
+};
+
+struct s_dongle
+{
+	pthread_mutex_t			mutex;
+	pthread_cond_t			cond;
+	int				in_use;
+	long				availavle_at_ms;
 };
 
 void	lock(pthread_mutex_t *mutex);
@@ -56,18 +66,17 @@ int	was_awaken(int msec, t_sim *data);
 void	*coder_routine(void *arg);
 void	*monitoring_routine(void *arg);
 
-int	init_coders(t_coder *coders, int tnum, pthread_mutex_t *dongles, t_sim *data);
+int	init_coders(t_coder *coders, int tnum, t_dongle *dongles, t_sim *data);
 int	run_coder_threads(t_coder *coders, int tnum);
 int	join_coders_threads(t_coder *coders, int tnum);
 
-void	cleanup_after_dongles(int tnum, pthread_mutex_t *dongles, t_sim *data);
-void	cleanup(int tnum, pthread_mutex_t *dongles, t_sim *data, t_coder *coders);
-int	init_dongles(int tnum, pthread_mutex_t *dongles);
-int	simulation_preparation(int tnum, t_coder **coders, pthread_mutex_t **dongles, t_sim *data);
-int	simulation_initialisation(int tnum, t_coder **coders, pthread_mutex_t **dongles, t_sim *data);
+void	cleanup_after_dongles(int tnum, t_dongle *dongles, t_sim *data);
+void	cleanup(int tnum, t_dongle *dongles, t_sim *data, t_coder *coders);
+int	init_dongles(int tnum, t_dongle *dongles);
+int	simulation_preparation(int tnum, t_coder **coders, t_dongle **dongles, t_sim *data);
+int	simulation_initialisation(int tnum, t_coder **coders, t_dongle **dongles, t_sim *data);
 
-int	check_all_digits(char *str);
-long	my_atol(char *str);
+int	my_atoi(char *str);
 int	parse_gt_zero(char *arg, int *destination);
 int	parse_scheduler(char *arg, int *scheduler);
 int	parse_args(int argc, char **argv, t_sim *data);
