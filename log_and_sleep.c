@@ -27,6 +27,7 @@ void	log_burnout(t_sim *ctx, int id)
 	if (!ctx->stop)
 	{
 		ctx->stop = 1;
+		wake_all_dongles(ctx);
 		printf("%ld %d %s\n", timestamp, id, "burned out");
 	}
 	unlock(&ctx->log_mutex);
@@ -47,4 +48,18 @@ int	was_awaken(int msec, t_sim *data)
 		gettimeofday(&now, NULL);
 	}
 	return (0);
+}
+
+void	wake_all_dongles(t_sim *ctx)
+{
+	int	tnum;
+	int	i;
+
+	tnum = ctx->num_coders;
+	i = 0;
+	while (i < tnum)
+	{
+		pthread_cond_broadcast(&ctx->dongles[i].cond);
+		i++;
+	}
 }

@@ -31,5 +31,6 @@ void	set_stop(t_sim *data)
 {
 	lock(&data->log_mutex);
 	data->stop = 1;
+	wake_all_dongles(data);
 	unlock(&data->log_mutex);
 }

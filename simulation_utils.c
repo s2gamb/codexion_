@@ -82,6 +82,7 @@ int	simulation_initialisation(int tnum, t_coder **coders, t_dongle **dongles, t_
 	if (simulation_preparation(tnum, coders, dongles, data) != 0)
 		return (1);
 	data->coders = *coders;
+	data->dongles = *dongles;
 	data->stop = 0;
 	gettimeofday(&data->start_time, NULL);
 	i = init_coders(*coders, tnum, *dongles, data);

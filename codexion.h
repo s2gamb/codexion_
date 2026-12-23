@@ -33,6 +33,7 @@ typedef struct s_simulation_data
 	int				dongle_cooldown;
 	int				scheduler;
 	t_coder				*coders;
+	t_dongle			*dongles;
 }	t_sim;
 
 struct s_coder
@@ -64,6 +65,7 @@ void	set_stop(t_sim *data);
 void	log_event(char *msg, int wid, t_sim *data);
 void	log_burnout(t_sim *ctx, int id);
 int	was_awaken(int msec, t_sim *data);
+void	wake_all_dongles(t_sim *ctx);
 
 void	*coder_routine(void *arg);
 void	*monitoring_routine(void *arg);
