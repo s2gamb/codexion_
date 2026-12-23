@@ -1,5 +1,5 @@
 NAME = codexion
-SRC = main.c utils.c log_and_sleep.c routines.c coders_utils.c simulation_utils.c parse_utils.c
+SRC = main.c utils.c log_and_sleep.c routines.c coders_utils.c simulation_utils.c parse_utils.c dongle_utils.c
 OBJ = $(SRC:.c=.o)
 CC = cc
 CFLAGS = -Wall -Werror -Wextra -g -pthread
@@ -21,7 +21,7 @@ fclean: clean
 re: fclean all
 
 run: $(NAME)
-	./$(NAME) 3 420 50 121 37 3 150 fifo
+	./$(NAME) 3 420 50 121 37 3 90 fifo
 
 test: $(NAME)
 	valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./$(NAME)

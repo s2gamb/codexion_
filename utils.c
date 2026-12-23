@@ -17,7 +17,7 @@ long	time_sub(struct timeval now, struct timeval was)
 	return ((sec_delta * 1000000L + usec_delta) / 1000L);
 }
 
-int	simulation_termination(t_sim *data)
+int	sim_term(t_sim *data)
 {
 	int	stop;
 

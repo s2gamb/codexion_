@@ -16,6 +16,7 @@
 typedef struct s_coder	t_coder;
 typedef struct timeval	t_time;
 typedef struct s_dongle	t_dongle;
+typedef struct timespec	t_ts;
 
 typedef struct s_simulation_data
 {
@@ -56,7 +57,7 @@ struct s_dongle
 void	lock(pthread_mutex_t *mutex);
 void	unlock(pthread_mutex_t *mutex);
 long	time_sub(struct timeval now, struct timeval was);
-int	simulation_termination(t_sim *data);
+int	sim_term(t_sim *data);
 void	set_stop(t_sim *data);
 
 void	log_event(char *msg, int wid, t_sim *data);
@@ -69,6 +70,11 @@ void	*monitoring_routine(void *arg);
 int	init_coders(t_coder *coders, int tnum, t_dongle *dongles, t_sim *data);
 int	run_coder_threads(t_coder *coders, int tnum);
 int	join_coders_threads(t_coder *coders, int tnum);
+
+t_ts	ms_to_timespec(long ms);
+long	now_ms(void);
+void	acquire_dongle(t_dongle *d, t_sim *ctx, int cid);
+void	release_dongle(t_dongle *d, t_sim *ctx);
 
 void	cleanup_after_dongles(int tnum, t_dongle *dongles, t_sim *data);
 void	cleanup(int tnum, t_dongle *dongles, t_sim *data, t_coder *coders);

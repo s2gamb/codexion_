@@ -1,63 +1,62 @@
 #include "codexion.h"
 
+void	*sleep_release_null(t_coder *c, t_sim *ctx)
+{
+	while (!sim_term(ctx))
+		usleep(250);
+	release_dongle(c->first_dongle, ctx);
+	return (NULL);
+}
+
+void	*release_null(t_coder *c, t_sim *ctx)
+{
+	release_dongle(c->first_dongle, ctx);
+	return (NULL);
+}
+
+void	*release_both_null(t_coder *c, t_sim *ctx)
+{
+	release_dongle(c->second_dongle, ctx);
+	release_dongle(c->first_dongle, ctx);
+	return (NULL);
+}
+
 void	*coder_routine(void *arg)
 {
 	t_coder 	*coder = (t_coder *)arg;
-	t_sim		*control = coder->global;
+	t_sim		*ctx = coder->global;
 	t_time		time;
 
 	while (1)
 	{
-		if (simulation_termination(control))
+		if (sim_term(ctx))
 			return (NULL);
-		// Lock first dongle
-		lock(&coder->first_dongle->mutex);
-		log_event("has taken a dongle", coder->cid, control);
-		if (control->num_coders == 1)
-		{
-			while (!simulation_termination(control))
-				usleep(250);
-			unlock(&coder->first_dongle->mutex);
-			return (NULL);
-		}
-		if (simulation_termination(control))
-		{
-			unlock(&coder->first_dongle->mutex);
-			return (NULL);
-		}
-		// Lock second dongle
-		lock(&coder->second_dongle->mutex);
-		log_event("has taken a dongle", coder->cid, control);
-		if (simulation_termination(control))
-		{
-			unlock(&coder->second_dongle->mutex);
-			unlock(&coder->first_dongle->mutex);
-			return (NULL);
-		}
-		// Update last compile time
+		acquire_dongle(coder->first_dongle, ctx, coder->cid);
+		if (ctx->num_coders == 1)
+			return (sleep_release_null(coder, ctx));
+		if (sim_term(ctx))
+			return (release_null(coder, ctx));
+		acquire_dongle(coder->second_dongle, ctx, coder->cid);
+		if (sim_term(ctx))
+			return (release_both_null(coder, ctx));
 		lock(&coder->state_mutex);
 		gettimeofday(&time, NULL);
 		coder->last_compile_time = time;
 		unlock(&coder->state_mutex);
-		log_event("is compiling", coder->cid, control);
+		log_event("is compiling", coder->cid, ctx);
 		// Compile and update compile count
-		if (was_awaken(control->time_to_compile, control))
-		{
-			unlock(&coder->second_dongle->mutex);
-			unlock(&coder->first_dongle->mutex);
-			return NULL;
-		}
+		if (was_awaken(ctx->time_to_compile, ctx))
+			return (release_both_null(coder, ctx));
 		lock(&coder->state_mutex);
 		coder->compile_count += 1;
 		unlock(&coder->state_mutex);
-		// Unlock dongles and debug and refactor
-		unlock(&coder->second_dongle->mutex);
-		unlock(&coder->first_dongle->mutex);
-		log_event("is debugging", coder->cid, control);
-		if (was_awaken(control->time_to_debug, control))
+		release_dongle(coder->second_dongle, ctx);
+		release_dongle(coder->first_dongle, ctx);
+		log_event("is debugging", coder->cid, ctx);
+		if (was_awaken(ctx->time_to_debug, ctx))
 			return NULL;
-		log_event("is refactoring", coder->cid, control);
-		if (was_awaken(control->time_to_refactor, control))
+		log_event("is refactoring", coder->cid, ctx);
+		if (was_awaken(ctx->time_to_refactor, ctx))
 			return NULL;
 	}
 }

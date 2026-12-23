@@ -41,7 +41,7 @@ int	was_awaken(int msec, t_sim *data)
 	now = time;
 	while (time_sub(now, time) < msec)
 	{
-		if (simulation_termination(data))
+		if (sim_term(data))
 			return (1);
 		usleep(250);
 		gettimeofday(&now, NULL);
