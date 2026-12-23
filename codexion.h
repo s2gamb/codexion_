@@ -50,7 +50,7 @@ struct s_dongle
 	pthread_mutex_t			mutex;
 	pthread_cond_t			cond;
 	int				in_use;
-	long				availavle_at_ms;
+	long				available_at_ms;
 };
 
 void	lock(pthread_mutex_t *mutex);
@@ -77,6 +77,7 @@ int	simulation_preparation(int tnum, t_coder **coders, t_dongle **dongles, t_sim
 int	simulation_initialisation(int tnum, t_coder **coders, t_dongle **dongles, t_sim *data);
 
 int	my_atoi(char *str);
+int	parse_ge_zero(char *arg, int *destination);
 int	parse_gt_zero(char *arg, int *destination);
 int	parse_scheduler(char *arg, int *scheduler);
 int	parse_args(int argc, char **argv, t_sim *data);

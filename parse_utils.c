@@ -9,6 +9,8 @@ int	my_atoi(char *str)
 	num = 0;
 	i = 0;
 	l = strlen(str);
+	if (l == 0)
+		return (-1);
 	while (i < l)
 	{
 		if (str[i] < '0' || str[i] > '9')
@@ -26,7 +28,7 @@ int	parse_ge_zero(char *arg, int *destination)
 	int	num;
 
 	num = my_atoi(arg);
-	if (num < 0 || num > INT_MAX)
+	if (num < 0)
 		return (1);
 	*destination = num;
 	return (0);
@@ -37,7 +39,7 @@ int	parse_gt_zero(char *arg, int *destination)
 	int	num;
 
 	num = my_atoi(arg);
-	if (num <= 0 || num > INT_MAX)
+	if (num <= 0)
 		return (1);
 	*destination = num;
 	return (0);

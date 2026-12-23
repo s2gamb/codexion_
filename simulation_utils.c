@@ -3,7 +3,10 @@
 void	cleanup_after_dongles(int tnum, t_dongle *dongles, t_sim *data)
 {
 	for (int i = 0; i < tnum; i++)
+	{
 		pthread_mutex_destroy(&dongles[i].mutex);
+		pthread_cond_destroy(&dongles[i].cond);
+	}
 	pthread_mutex_destroy(&data->log_mutex);
 	free(dongles);
 }
@@ -13,7 +16,10 @@ void	cleanup(int tnum, t_dongle *dongles, t_sim *data, t_coder *coders)
 	for (int i = 0; i < tnum; i++)
 		pthread_mutex_destroy(&coders[i].state_mutex);
 	for (int i = 0; i < data->num_coders; i++)
+	{
 		pthread_mutex_destroy(&dongles[i].mutex);
+		pthread_cond_destroy(&dongles[i].cond);
+	}
 	pthread_mutex_destroy(&data->log_mutex);
 	free(dongles);
 	free(coders);
@@ -28,6 +34,10 @@ int	init_dongles(int tnum, t_dongle *dongles)
 	{
 		if (pthread_mutex_init(&dongles[i].mutex, NULL) != 0)
 			return (i);
+		if (pthread_cond_init(&dongles[i].cond, NULL) != 0)
+			return (i);
+		dongles[i].in_use = 0;
+		dongles[i].available_at_ms = 0;
 		i++;
 	}
 	return (i);
