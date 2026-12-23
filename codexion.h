@@ -9,6 +9,7 @@
 # include <pthread.h>
 # include <unistd.h>
 # include <sys/time.h>
+# include <time.h>
 
 # define FIFO 0
 # define EDF  1
@@ -73,7 +74,7 @@ int	join_coders_threads(t_coder *coders, int tnum);
 
 t_ts	ms_to_timespec(long ms);
 long	now_ms(void);
-void	acquire_dongle(t_dongle *d, t_sim *ctx, int cid);
+int	acquire_dongle(t_dongle *d, t_sim *ctx, int cid);
 void	release_dongle(t_dongle *d, t_sim *ctx);
 
 void	cleanup_after_dongles(int tnum, t_dongle *dongles, t_sim *data);

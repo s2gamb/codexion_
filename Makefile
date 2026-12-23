@@ -21,7 +21,7 @@ fclean: clean
 re: fclean all
 
 run: $(NAME)
-	./$(NAME) 3 420 50 121 37 3 90 fifo
+	./$(NAME) 3 420 50 121 37 3 80 fifo
 
 test: $(NAME)
 	valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./$(NAME)

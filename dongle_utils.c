@@ -17,23 +17,29 @@ t_ts	ms_to_timespec(long ms)
 	return (ts);
 }
 
-void	acquire_dongle(t_dongle *d, t_sim *ctx, int cid)
+int	acquire_dongle(t_dongle *d, t_sim *ctx, int cid)
 {
 	struct timespec	abstime;
 
-	abstime = ms_to_timespec(d->available_at_ms);
 	lock(&d->mutex);
 	while (!sim_term(ctx) && (d->in_use || now_ms() < d->available_at_ms))
 	{
 		if (d->in_use)
+		{
 			pthread_cond_wait(&d->cond, &d->mutex);
+			unlock(&d->mutex);
+		}
 		else
+		{
+			abstime = ms_to_timespec(d->available_at_ms);
 			pthread_cond_timedwait(&d->cond, &d->mutex, &abstime);
+			if (!sim_term(ctx))
+				d->in_use = 1;
+			log_event("has taken a dongle", cid, ctx);
+			return (1);
+		}
 	}
-	if (!sim_term(ctx))
-		d->in_use = 1;
-	log_event("has taken a dongle", cid, ctx);
-
+	return (0);
 }
 
 void	release_dongle(t_dongle *d, t_sim *ctx)
