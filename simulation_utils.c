@@ -35,7 +35,10 @@ int	init_dongles(int tnum, t_dongle *dongles)
 		if (pthread_mutex_init(&dongles[i].mutex, NULL) != 0)
 			return (i);
 		if (pthread_cond_init(&dongles[i].cond, NULL) != 0)
+		{
+			pthread_mutex_destroy(&dongles[i].mutex);
 			return (i);
+		}
 		dongles[i].in_use = 0;
 		dongles[i].available_at_ms = 0;
 		i++;
