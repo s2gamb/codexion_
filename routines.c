@@ -31,13 +31,13 @@ void	*coder_routine(void *arg)
 	{
 		if (sim_term(ctx))
 			return (NULL);
-		if (!acquire_dongle(coder->first_dongle, ctx, coder->cid))
+		if (!acquire_dongle(coder->first_dongle, ctx, coder))
 			return (NULL);
 		if (ctx->num_coders == 1)
 			return (sleep_release_null(coder, ctx));
 		if (sim_term(ctx))
 			return (release_null(coder, ctx));
-		if (!acquire_dongle(coder->second_dongle, ctx, coder->cid))
+		if (!acquire_dongle(coder->second_dongle, ctx, coder))
 			return (release_null(coder, ctx));
 		if (sim_term(ctx))
 			return (release_both_null(coder, ctx));

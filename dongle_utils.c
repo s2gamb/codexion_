@@ -17,37 +17,66 @@ t_ts	ms_to_timespec(long ms)
 	return (ts);
 }
 
-int	acquire_dongle(t_dongle *d, t_sim *ctx, int cid)
+void    push(t_queue *q, int cid)
+{
+    if (q->first == 0)
+        q->first = cid;
+    else
+        q->second = cid;
+}
+
+void    pop(t_queue *q, int cid)
+{
+    if (q->first == cid)
+    {
+        q->first = q->second;
+        q->second = 0;
+    }
+    else if (q->second == cid)
+        q->second = 0;
+}
+
+int is_first(t_queue *q, int cid)
+{
+    if (q->first == cid)
+        return (1);
+    return (0);
+}
+
+int	acquire_dongle(t_dongle *dongle, t_sim *ctx, t_coder *coder)
 {
 	struct timespec	abstime;
 
-	lock(&d->mutex);
-	while (!sim_term(ctx) && (d->in_use || now_ms() < d->available_at_ms))
+	lock(&dongle->mutex);
+	push(&dongle->queue, coder->cid);
+	while (!sim_term(ctx) && (dongle->in_use || now_ms() < dongle->available_at_ms || !is_first(&dongle->queue, coder->cid)))
 	{
-		if (d->in_use)
-			pthread_cond_wait(&d->cond, &d->mutex);
+		if (dongle->in_use || !is_first(&dongle->queue, coder->cid))
+			pthread_cond_wait(&dongle->cond, &dongle->mutex);
 		else
 		{
-			abstime = ms_to_timespec(d->available_at_ms);
-			pthread_cond_timedwait(&d->cond, &d->mutex, &abstime);
+			abstime = ms_to_timespec(dongle->available_at_ms);
+			pthread_cond_timedwait(&dongle->cond, &dongle->mutex, &abstime);
 		}
 	}
 	if (sim_term(ctx))
 	{
-		unlock(&d->mutex);
+	    pop(&dongle->queue, coder->cid);
+		unlock(&dongle->mutex);
 		return (0);
 	}
-	d->in_use = 1;
-	unlock(&d->mutex);
-	log_event("has taken a dongle", cid, ctx);
+    pop(&dongle->queue, coder->cid);
+	dongle->in_use = 1;
+	unlock(&dongle->mutex);
+	log_event("has taken a dongle", coder->cid, ctx);
 	return (1);
 }
 
-void	release_dongle(t_dongle *d, t_sim *ctx)
+void	release_dongle(t_dongle *dongle, t_sim *ctx)
 {
-	lock(&d->mutex);
-	d->in_use = 0;
-	d->available_at_ms = now_ms() + ctx->dongle_cooldown;
-	pthread_cond_broadcast(&d->cond);
-	unlock(&d->mutex);
+	lock(&dongle->mutex);
+	dongle->in_use = 0;
+	dongle->available_at_ms = now_ms() + ctx->dongle_cooldown;
+	pthread_cond_broadcast(&dongle->cond);
+	unlock(&dongle->mutex);
 }

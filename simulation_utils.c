@@ -41,6 +41,8 @@ int	init_dongles(int tnum, t_dongle *dongles)
 		}
 		dongles[i].in_use = 0;
 		dongles[i].available_at_ms = 0;
+		dongles[i].queue.first = 0;
+		dongles[i].queue.second = 0;
 		i++;
 	}
 	return (i);
