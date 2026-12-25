@@ -1,12 +1,13 @@
 #include "codexion.h"
 
-void    push(t_queue *fifo, int cid)
+int    push(t_queue *fifo, int cid)
 {
     if (fifo->size >= 2)
-        return ;
+        return (-1);
     fifo->data[fifo->tail] = cid;
     fifo->tail ^= 1;
     fifo->size ++;
+    return (0);
 }
 
 int    pop(t_queue *fifo)
@@ -30,6 +31,13 @@ int is_first(t_queue *q, int cid)
 
 void    remove_from_queue(t_queue *queue, int cid)
 {
+    if (queue->size <= 0)
+        return ;
     if (queue->data[queue->head] == cid)
         pop(queue);
+    else if (queue->data[queue->head ^ 1] == cid)
+    {
+        queue->tail ^= 1;
+        queue->size --;
+    }
 }

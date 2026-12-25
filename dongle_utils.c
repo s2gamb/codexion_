@@ -22,8 +22,11 @@ int	acquire_dongle(t_dongle *dongle, t_sim *ctx, t_coder *coder)
 	struct timespec	abstime;
 
 	lock(&dongle->mutex);
-	if (!sim_term(ctx))
-    	push(&dongle->queue, coder->cid);
+	if (sim_term(ctx) || push(&dongle->queue, coder->cid) != 0)
+	{
+	    unlock(&dongle->mutex);
+		return (0);
+	}
 	while (!sim_term(ctx) && (dongle->in_use || now_ms() < dongle->available_at_ms || !is_first(&dongle->queue, coder->cid)))
 	{
 		if (dongle->in_use || !is_first(&dongle->queue, coder->cid))

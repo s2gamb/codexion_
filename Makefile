@@ -21,9 +21,12 @@ fclean: clean
 re: fclean all
 
 run: $(NAME)
-	./$(NAME) 3 420 50 121 37 3 80 fifo
+	./$(NAME) 3 420 50 121 37 3 50 fifo
+
+run2: $(NAME)
+	./$(NAME) 5 2000 200 200 200 5 200 fifo
 
 test: $(NAME)
 	valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./$(NAME)
 
-.PHONY: all clean fclean re run test
+.PHONY: all clean fclean re run run2 test
