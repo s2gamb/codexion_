@@ -35,7 +35,7 @@ void    remove_from_queue(t_queue *queue, int cid)
         return ;
     if (queue->data[queue->head] == cid)
         pop(queue);
-    else if (queue->data[queue->head ^ 1] == cid)
+    else if (queue->size == 2 && queue->data[queue->head ^ 1] == cid)
     {
         queue->tail ^= 1;
         queue->size --;
