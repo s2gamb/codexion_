@@ -17,32 +17,6 @@ t_ts	ms_to_timespec(long ms)
 	return (ts);
 }
 
-void    push(t_queue *q, int cid)
-{
-    if (q->first == 0)
-        q->first = cid;
-    else
-        q->second = cid;
-}
-
-void    pop(t_queue *q, int cid)
-{
-    if (q->first == cid)
-    {
-        q->first = q->second;
-        q->second = 0;
-    }
-    else if (q->second == cid)
-        q->second = 0;
-}
-
-int is_first(t_queue *q, int cid)
-{
-    if (q->first == cid)
-        return (1);
-    return (0);
-}
-
 int	acquire_dongle(t_dongle *dongle, t_sim *ctx, t_coder *coder)
 {
 	struct timespec	abstime;
@@ -61,11 +35,11 @@ int	acquire_dongle(t_dongle *dongle, t_sim *ctx, t_coder *coder)
 	}
 	if (sim_term(ctx))
 	{
-	    pop(&dongle->queue, coder->cid);
+	    pop(&dongle->queue);
 		unlock(&dongle->mutex);
 		return (0);
 	}
-    pop(&dongle->queue, coder->cid);
+    pop(&dongle->queue);
 	dongle->in_use = 1;
 	unlock(&dongle->mutex);
 	log_event("has taken a dongle", coder->cid, ctx);

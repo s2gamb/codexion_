@@ -51,8 +51,10 @@ struct s_coder
 
 struct s_queue
 {
-    int     first;
-    int     second;
+    int     data[2];
+    int     head;
+    int     tail;
+    int     size;
 };
 
 struct s_dongle
@@ -81,6 +83,10 @@ void	*monitoring_routine(void *arg);
 int	init_coders(t_coder *coders, int tnum, t_dongle *dongles, t_sim *data);
 int	run_coder_threads(t_coder *coders, int tnum);
 int	join_coders_threads(t_coder *coders, int tnum);
+
+void    push(t_queue *q, int cid);
+int    pop(t_queue *q);
+int is_first(t_queue *q, int cid);
 
 t_ts	ms_to_timespec(long ms);
 long	now_ms(void);
