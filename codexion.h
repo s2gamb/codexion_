@@ -87,6 +87,7 @@ int	join_coders_threads(t_coder *coders, int tnum);
 void    push(t_queue *q, int cid);
 int    pop(t_queue *q);
 int is_first(t_queue *q, int cid);
+void    remove_from_queue(t_queue *queue, int cid);
 
 t_ts	ms_to_timespec(long ms);
 long	now_ms(void);
