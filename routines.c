@@ -77,6 +77,8 @@ void	*monitoring_routine(void *arg)
 	tnum = ctx->num_coders;
 	while (1)
 	{
+	        if (sim_term(ctx))
+			return (NULL);
 		number_of_all_compiles = 0;
 		for (int i = 0; i < tnum; i++)
 		{

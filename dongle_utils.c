@@ -30,6 +30,7 @@ int	acquire_dongle(t_dongle *dongle, t_sim *ctx, t_coder *coder)
 	if (push(&dongle->queue, coder->cid) != 0)
 	{
 	    unlock(&dongle->mutex);
+		fprintf(stderr, "Push at full size\n");
 		set_stop(ctx);
 		return (0);
 	}
