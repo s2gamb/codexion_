@@ -17,17 +17,32 @@ t_ts	ms_to_timespec(long ms)
 	return (ts);
 }
 
+static long	coder_deadline_us(t_coder *coder, t_sim *ctx)
+{
+	struct timeval	lct;
+
+	lock(&coder->state_mutex);
+	lct = coder->last_compile_time;
+	unlock(&coder->state_mutex);
+	return (lct.tv_sec * 1000000L + lct.tv_usec
+		+ (long)ctx->time_to_burnout * 1000L);
+}
+
 int	acquire_dongle(t_dongle *dongle, t_sim *ctx, t_coder *coder)
 {
 	struct timespec	abstime;
+	long            deadline;
 
+	deadline = 0;
+	if (ctx->scheduler == EDF)
+	        deadline = coder_deadline_us(coder, ctx);
 	lock(&dongle->mutex);
 	if (sim_term(ctx))
 	{
-	    unlock(&dongle->mutex);
+	        unlock(&dongle->mutex);
 		return (0);
 	}
-	if (push(&dongle->queue, coder->cid) != 0)
+	if (push(&dongle->queue, coder->cid, deadline, ctx->scheduler) != 0)
 	{
 	    unlock(&dongle->mutex);
 		fprintf(stderr, "Push at full size\n");
@@ -50,7 +65,7 @@ int	acquire_dongle(t_dongle *dongle, t_sim *ctx, t_coder *coder)
 		unlock(&dongle->mutex);
 		return (0);
 	}
-    pop(&dongle->queue);
+        pop(&dongle->queue);
 	dongle->in_use = 1;
 	unlock(&dongle->mutex);
 	log_event("has taken a dongle", coder->cid, ctx);

@@ -49,12 +49,18 @@ struct s_coder
 	t_sim				*global;
 };
 
+typedef struct  s_req
+{
+    int     cid;
+    long    key;
+    long    seq;
+}   t_req;
+
 struct s_queue
 {
-    int     data[2];
-    int     head;
-    int     tail;
+    t_req   heap[2];
     int     size;
+    long    next_seq;
 };
 
 struct s_dongle
@@ -84,10 +90,11 @@ int	init_coders(t_coder *coders, int tnum, t_dongle *dongles, t_sim *data);
 int	run_coder_threads(t_coder *coders, int tnum);
 int	join_coders_threads(t_coder *coders, int tnum);
 
-int    push(t_queue *q, int cid);
-int    pop(t_queue *q);
-int is_first(t_queue *q, int cid);
-void    remove_from_queue(t_queue *queue, int cid);
+
+int     push(t_queue *q, int cid, long key, int scheduler);
+int     pop(t_queue *q);
+int     is_first(t_queue *q, int cid);
+int     remove_from_queue(t_queue *queue, int cid);
 
 t_ts	ms_to_timespec(long ms);
 long	now_ms(void);
