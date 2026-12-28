@@ -1,3 +1,15 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   log_and_sleep.c                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: segambar <serge_gamb@yahoo.com>            +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/28 15:46:14 by segambar          #+#    #+#             */
+/*   Updated: 2026/12/28 15:46:29 by segambar         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "codexion.h"
 
 void	log_event(char *msg, int wid, t_sim *data)
@@ -20,12 +32,13 @@ void	log_event(char *msg, int wid, t_sim *data)
 void	log_burnout(t_sim *ctx, int id)
 {
 	t_time	now;
-	int	should_wake;
+	int		should_wake;
+	long	timestamp;
 
 	should_wake = 0;
 	lock(&ctx->log_mutex);
 	gettimeofday(&now, NULL);
-	long timestamp = time_sub(now, ctx->start_time);
+	timestamp = time_sub(now, ctx->start_time);
 	if (!ctx->stop)
 	{
 		ctx->stop = 1;

@@ -1,9 +1,22 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   coders_utils.c                                     :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: segambar <serge_gamb@yahoo.com>            +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/28 15:50:32 by segambar          #+#    #+#             */
+/*   Updated: 2026/12/28 15:50:34 by segambar         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "codexion.h"
 
 int	init_coders(t_coder *coders, int tnum, t_dongle *dongles, t_sim *data)
 {
-	int	i = 0;
+	int	i;
 
+	i = 0;
 	while (i < tnum)
 	{
 		coders[i].cid = 1 + i;
@@ -29,16 +42,13 @@ int	init_coders(t_coder *coders, int tnum, t_dongle *dongles, t_sim *data)
 
 int	run_coder_threads(t_coder *coders, int tnum)
 {
-	int i = 0;
+	int	i;
 
+	i = 0;
 	while (i < tnum)
 	{
-		if (pthread_create(
-			&coders[i].thread_id,	// то куда положить pthread_t
-			NULL,			// NULL for default arg parameters
-			&coder_routine,		// function to call
-			&coders[i]		// arguments
-		) != 0)
+		if (pthread_create(&coders[i].thread_id, NULL,
+				&coder_routine, &coders[i]) != 0)
 			return (i);
 		i++;
 	}
@@ -47,8 +57,9 @@ int	run_coder_threads(t_coder *coders, int tnum)
 
 int	join_coders_threads(t_coder *coders, int tnum)
 {
-	int	ret = 0;
+	int	ret;
 
+	ret = 0;
 	while (tnum--)
 	{
 		if (pthread_join(coders[tnum].thread_id, NULL) != 0)

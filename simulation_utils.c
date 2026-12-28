@@ -1,11 +1,27 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   simulation_utils.c                                 :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: segambar <serge_gamb@yahoo.com>            +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/28 15:48:01 by segambar          #+#    #+#             */
+/*   Updated: 2026/12/28 15:48:02 by segambar         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "codexion.h"
 
 void	cleanup_after_dongles(int tnum, t_dongle *dongles, t_sim *data)
 {
-	for (int i = 0; i < tnum; i++)
+	int	i;
+
+	i = 0;
+	while (i < tnum)
 	{
 		pthread_mutex_destroy(&dongles[i].mutex);
 		pthread_cond_destroy(&dongles[i].cond);
+		i++;
 	}
 	pthread_mutex_destroy(&data->log_mutex);
 	free(dongles);
@@ -13,12 +29,20 @@ void	cleanup_after_dongles(int tnum, t_dongle *dongles, t_sim *data)
 
 void	cleanup(int tnum, t_dongle *dongles, t_sim *data, t_coder *coders)
 {
-	for (int i = 0; i < tnum; i++)
+	int	i;
+
+	i = 0;
+	while (i < tnum)
+	{
 		pthread_mutex_destroy(&coders[i].state_mutex);
-	for (int i = 0; i < data->num_coders; i++)
+		i++;
+	}
+	i = 0;
+	while (i < data->num_coders)
 	{
 		pthread_mutex_destroy(&dongles[i].mutex);
 		pthread_cond_destroy(&dongles[i].cond);
+		i++;
 	}
 	pthread_mutex_destroy(&data->log_mutex);
 	free(dongles);
@@ -48,7 +72,8 @@ int	init_dongles(int tnum, t_dongle *dongles)
 	return (i);
 }
 
-int	simulation_preparation(int tnum, t_coder **coders, t_dongle **dongles, t_sim *data)
+int	simulation_preparation(int tnum, t_coder **coders,
+	t_dongle **dongles, t_sim *data)
 {
 	int	i;
 
@@ -77,7 +102,8 @@ int	simulation_preparation(int tnum, t_coder **coders, t_dongle **dongles, t_sim
 	return (0);
 }
 
-int	simulation_initialisation(int tnum, t_coder **coders, t_dongle **dongles, t_sim *data)
+int	simulation_initialisation(int tnum, t_coder **coders,
+	t_dongle **dongles, t_sim *data)
 {
 	int	i;
 

@@ -1,107 +1,132 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   routines.c                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: segambar <serge_gamb@yahoo.com>            +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/28 16:05:31 by segambar          #+#    #+#             */
+/*   Updated: 2026/12/28 16:05:34 by segambar         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "codexion.h"
 
-void	*sleep_release_null(t_coder *c, t_sim *ctx)
+static int	acquire_pair(t_coder *c, t_sim *ctx)
 {
-	while (!sim_term(ctx))
-		usleep(250);
-	release_dongle(c->first_dongle, ctx);
-	return (NULL);
+	if (!acquire_dongle(c->first_dongle, ctx, c))
+		return (0);
+	if (ctx->num_coders == 1)
+	{
+		while (!sim_term(ctx))
+			usleep(250);
+		release_dongle(c->first_dongle, ctx);
+		return (0);
+	}
+	if (sim_term(ctx) || !acquire_dongle(c->second_dongle, ctx, c))
+	{
+		release_dongle(c->first_dongle, ctx);
+		return (0);
+	}
+	if (sim_term(ctx))
+	{
+		release_dongle(c->second_dongle, ctx);
+		release_dongle(c->first_dongle, ctx);
+		return (0);
+	}
+	return (1);
 }
 
-void	*release_null(t_coder *c, t_sim *ctx)
+static int	compile_step(t_coder *c, t_sim *ctx)
 {
-	release_dongle(c->first_dongle, ctx);
-	return (NULL);
-}
+	t_time	time;
 
-void	*release_both_null(t_coder *c, t_sim *ctx)
-{
+	lock(&c->state_mutex);
+	gettimeofday(&time, NULL);
+	c->last_compile_time = time;
+	unlock(&c->state_mutex);
+	log_event("is compiling", c->cid, ctx);
+	if (was_awaken(ctx->time_to_compile, ctx))
+	{
+		release_dongle(c->second_dongle, ctx);
+		release_dongle(c->first_dongle, ctx);
+		return (0);
+	}
+	lock(&c->state_mutex);
+	c->compile_count += 1;
+	unlock(&c->state_mutex);
 	release_dongle(c->second_dongle, ctx);
 	release_dongle(c->first_dongle, ctx);
-	return (NULL);
+	return (1);
 }
 
 void	*coder_routine(void *arg)
 {
-	t_coder 	*coder = (t_coder *)arg;
-	t_sim		*ctx = coder->global;
-	t_time		time;
+	t_coder	*coder;
+	t_sim	*ctx;
 
-	while (1)
+	coder = (t_coder *)arg;
+	ctx = coder->global;
+	while (!sim_term(ctx))
 	{
-		if (sim_term(ctx))
+		if (!acquire_pair(coder, ctx))
 			return (NULL);
-		if (!acquire_dongle(coder->first_dongle, ctx, coder))
+		if (!compile_step(coder, ctx))
 			return (NULL);
-		if (ctx->num_coders == 1)
-			return (sleep_release_null(coder, ctx));
-		if (sim_term(ctx))
-			return (release_null(coder, ctx));
-		if (!acquire_dongle(coder->second_dongle, ctx, coder))
-			return (release_null(coder, ctx));
-		if (sim_term(ctx))
-			return (release_both_null(coder, ctx));
-		lock(&coder->state_mutex);
-		gettimeofday(&time, NULL);
-		coder->last_compile_time = time;
-		unlock(&coder->state_mutex);
-		log_event("is compiling", coder->cid, ctx);
-		// Compile and update compile count
-		if (was_awaken(ctx->time_to_compile, ctx))
-			return (release_both_null(coder, ctx));
-		lock(&coder->state_mutex);
-		coder->compile_count += 1;
-		unlock(&coder->state_mutex);
-		release_dongle(coder->second_dongle, ctx);
-		release_dongle(coder->first_dongle, ctx);
 		log_event("is debugging", coder->cid, ctx);
 		if (was_awaken(ctx->time_to_debug, ctx))
-			return NULL;
+			return (NULL);
 		log_event("is refactoring", coder->cid, ctx);
 		if (was_awaken(ctx->time_to_refactor, ctx))
-			return NULL;
+			return (NULL);
 	}
+	return (NULL);
+}
+
+static int	check_coder_state(t_sim *ctx, t_coder *coder, int *done)
+{
+	t_time	lctime;
+	t_time	now;
+	int		compiles;
+
+	lock(&coder->state_mutex);
+	lctime = coder->last_compile_time;
+	compiles = coder->compile_count;
+	unlock(&coder->state_mutex);
+	gettimeofday(&now, NULL);
+	if (time_sub(now, lctime) >= ctx->time_to_burnout)
+	{
+		log_burnout(ctx, coder->cid);
+		return (1);
+	}
+	if (compiles >= ctx->number_of_compiles_required)
+		(*done)++;
+	return (0);
 }
 
 void	*monitoring_routine(void *arg)
 {
-	t_sim	*ctx = (t_sim *)arg;
-	t_time	lctime;
-	t_time	time;
-	t_coder	*coder;
-	int	number_of_compiles;
-	int	number_of_all_compiles;
-	int	tnum;
-	long	timestamp;
+	t_sim	*ctx;
+	int		done;
+	int		i;
 
-	tnum = ctx->num_coders;
-	while (1)
+	ctx = (t_sim *)arg;
+	while (!sim_term(ctx))
 	{
-	        if (sim_term(ctx))
-			return (NULL);
-		number_of_all_compiles = 0;
-		for (int i = 0; i < tnum; i++)
+		done = 0;
+		i = 0;
+		while (i < ctx->num_coders)
 		{
-			coder = &ctx->coders[i];
-			lock(&coder->state_mutex);
-			lctime = coder->last_compile_time;
-			number_of_compiles = coder->compile_count;
-			unlock(&coder->state_mutex);
-			gettimeofday(&time, NULL);
-			timestamp = time_sub(time, lctime);
-			if (timestamp >= ctx->time_to_burnout)
-			{
-				log_burnout(ctx, coder->cid);
+			if (check_coder_state(ctx, &ctx->coders[i], &done))
 				return (NULL);
-			}
-			if (number_of_compiles >= ctx->number_of_compiles_required)
-				number_of_all_compiles++;
+			i++;
 		}
-		if (number_of_all_compiles == tnum)
+		if (done == ctx->num_coders)
 		{
 			set_stop(ctx);
 			return (NULL);
 		}
 		usleep(420);
 	}
+	return (NULL);
 }
