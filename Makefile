@@ -35,4 +35,4 @@ test2: $(NAME)
 test3: $(NAME)
 	valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./$(NAME) 1 2000 200 200 200 5 200 edf
 
-.PHONY: all clean fclean re run run2 test
+.PHONY: all clean fclean re run run2 test test2 test3
