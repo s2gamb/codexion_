@@ -62,18 +62,6 @@ int	parse_scheduler(char *arg, int *scheduler)
 
 int	parse_args(int argc, char **argv, t_sim *data)
 {
-	if (argc == 1)
-	{
-		data->num_coders = 3;
-		data->time_to_burnout = 750;
-		data->time_to_compile = 250;
-		data->time_to_debug = 150;
-		data->time_to_refactor = 200;
-		data->number_of_compiles_required = 3;
-		data->dongle_cooldown = 150;
-		data->scheduler = FIFO;
-		return (0);
-	}
 	if (argc != 9)
 		return (1);
 	if (parse_gt_zero(argv[1], &data->num_coders) != 0)

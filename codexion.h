@@ -93,8 +93,13 @@ int	join_coders_threads(t_coder *coders, int tnum);
 
 int     push(t_queue *q, int cid, long key, int scheduler);
 int     pop(t_queue *q);
-int     is_first(t_queue *q, int cid);
 int     remove_from_queue(t_queue *queue, int cid);
+
+void	sift_down(t_queue *q);
+int	is_first(t_queue *q, int cid);
+void	sift_up(t_queue *q);
+int	req_less(t_req a, t_req b);
+void	swap(t_req *a, t_req *b);
 
 t_ts	ms_to_timespec(long ms);
 long	now_ms(void);

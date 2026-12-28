@@ -44,7 +44,7 @@ int	acquire_dongle(t_dongle *dongle, t_sim *ctx, t_coder *coder)
 	}
 	if (push(&dongle->queue, coder->cid, deadline, ctx->scheduler) != 0)
 	{
-	    unlock(&dongle->mutex);
+	        unlock(&dongle->mutex);
 		fprintf(stderr, "Push at full size\n");
 		set_stop(ctx);
 		return (0);
@@ -61,7 +61,7 @@ int	acquire_dongle(t_dongle *dongle, t_sim *ctx, t_coder *coder)
 	}
 	if (sim_term(ctx))
 	{
-	    remove_from_queue(&dongle->queue, coder->cid);
+	        remove_from_queue(&dongle->queue, coder->cid);
 		unlock(&dongle->mutex);
 		return (0);
 	}
